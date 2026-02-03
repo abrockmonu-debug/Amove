@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zubi Code Puzzle Master</title>
+    <style>
+        body { margin: 0; background: #111; color: white; font-family: sans-serif; overflow: hidden; display: flex; flex-direction: column; align-items: center; }
+        canvas { background: #000; cursor: crosshair; border: 2px solid #444; }
+        .controls { padding: 10px; display: flex; gap: 10px; }
+        button { padding: 10px 20px; font-weight: bold; cursor: pointer; border: none; border-radius: 5px; }
+        .btn-19 { background: #3498db; } .btn-38 { background: #e67e22; } .btn-76 { background: #9b59b6; }
+        .frozen { outline: 3px solid white; box-shadow: 0 0 20px #fff; }
+    </style>
+</head>
+<body>
+    <div class="controls">
+        <button id="b19" class="btn-19">19 (Freeze)</button>
+        <button id="b38" class="btn-38">38 (Freeze)</button>
+        <button id="b76" class="btn-76">76 (Freeze)</button>
+    </div>
+    <canvas id="zubiCanvas"></canvas>
+
+<script>
+const canvas = document.getElementById('zubiCanvas');
+const ctx = canvas.getContext('2d');
+canvas.width = 800; canvas.height = 600;
+
+const zubiLibrary = { 19: "Mummy", 38: "Maths", 76: "Calculator", 100: "Love", 43: "Wow", 93: "Code" };
+let codes = [];
+let frozen = false;
+let score = 0;
+let dx = 2, dy = 2; // Direction variables controlled by keys
+
+class ZubiCode {
+    constructor(num) {
+        this.num = num;
+        this.word = zubiLibrary[num] || "Zubi";
+        this.x = Math.random() * canvas.width;
+        this.y = Math.random() * canvas.height;
+        this.wordX = Math.random() * canvas.width;
+        this.wordY = Math.random() * canvas.height;
+        this.size = 40;
+    }
+    update() {
+        if (!frozen) {
+            this.x += dx; this.y += dy;
+            // Wrap around screen
+            if (this.x > canvas.width) this.x = 0; if (this.x < 0) this.x = canvas.width;
+            if (this.y > canvas.height) this.y = 0; if (this.y < 0) this.y = canvas.height;
+        }
+    }
+    draw() {
+        // Draw the target word (The Puzzle)
+        ctx.globalAlpha = 0.5;
+        ctx.fillStyle = "#fff";
+        ctx.font = "16px monospace";
+        ctx.fillText(this.word, this.wordX, this.wordY);
+        
+        // Draw the moving Code
+        ctx.globalAlpha = 1.0;
+        ctx.fillStyle = frozen ? "#00ffff" : "#f1c40f";
+        ctx.font = "bold 30px Arial";
+        ctx.fillText(this.num, this.x, this.y);
+    }
+}
+
+function init() {
+    [19, 38, 76, 100, 43, 93].forEach(n => codes.push(new ZubiCode(n)));
+}
+
+function animate() {
+    ctx.fillStyle = "rgba(0,0,0,0.2)";
+    ctx.fillRect(0,0,canvas.width, canvas.height);
+    
+    codes.forEach(c => {
+        c.update();
+        c.draw();
+    });
+
+    ctx.fillStyle = "white";
+    ctx.font = "20px Arial";
+    ctx.fillText("Score: " + score, 20, 30);
+    if (frozen) ctx.fillText("40 (STOP) ACTIVE", 20, 60);
+    
+    requestAnimationFrame(animate);
+}
+
+// Controls
+window.addEventListener('keydown', (e) => {
+    if (e.key === "ArrowUp") { dy = -3; dx = 0; }
+    if (e.key === "ArrowDown") { dy = 3; dx = 0; }
+    if (e.key === "ArrowLeft") { dx = -3; dy = 0; }
+    if (e.key === "ArrowRight") { dx = 3; dy = 0; }
+});
+
+const toggleFreeze = () => {
+    frozen = !frozen;
+    document.querySelectorAll('button').forEach(b => b.classList.toggle('frozen', frozen));
+};
+
+document.getElementById('b19').onclick = toggleFreeze;
+document.getElementById('b38').onclick = toggleFreeze;
+document.getElementById('b76').onclick = toggleFreeze;
+
+canvas.addEventListener('mousedown', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    const my = e.clientY - rect.top;
+
+    codes.forEach((c, index) => {
+        const dist = Math.hypot(c.x - mx, c.y - my);
+        if (dist < 30) {
+            // Check Puzzle: Is it near its word?
+            const puzzleDist = Math.hypot(c.x - c.wordX, c.y - c.wordY);
+            if (puzzleDist < 50) {
+                score += 500; // Puzzle Bonus!
+                c.wordX = Math.random() * canvas.width;
+                c.wordY = Math.random() * canvas.height;
+            } else {
+                score += 100;
+            }
+            
+            // Silly Trick check (e.g. holding Shift or clicking fast)
+            if (e.shiftKey || e.detail > 1) score += 50; 
+            
+            // Visual feedback
+            ctx.fillStyle = "white";
+            ctx.fillText("43 (WOW)!", c.x, c.y - 20);
+        }
+    });
+});
+
+init();
+animate();
+</script>
+</body>
+</html>
